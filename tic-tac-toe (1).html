@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #1f1c2c, #928dab);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  .game {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 30px 35px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    text-align: center;
+    color: #fff;
+  }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: 28px;
+    letter-spacing: 2px;
+  }
+
+  #status {
+    margin: 10px 0 20px;
+    font-size: 18px;
+    min-height: 24px;
+    color: #f1c40f;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 90px);
+    grid-template-rows: repeat(3, 90px);
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  .cell {
+    background: rgba(255, 255, 255, 0.12);
+    border: none;
+    border-radius: 12px;
+    font-size: 42px;
+    font-weight: bold;
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+  }
+
+  .cell:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.25);
+    transform: scale(1.03);
+  }
+
+  .cell:disabled {
+    cursor: not-allowed;
+  }
+
+  .cell.x {
+    color: #00d2ff;
+  }
+
+  .cell.o {
+    color: #ff6b6b;
+  }
+
+  .cell.winning {
+    background: rgba(46, 204, 113, 0.4);
+  }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  button.action {
+    background: #2ecc71;
+    border: none;
+    color: #fff;
+    padding: 10px 20px;
+    font-size: 15px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background 0.2s;
+  }
+
+  button.action:hover {
+    background: #27ae60;
+  }
+
+  .scoreboard {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+    font-size: 14px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 10px 15px;
+  }
+
+  .score {
+    text-align: center;
+  }
+
+  .score span {
+    display: block;
+    font-size: 20px;
+    font-weight: bold;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="game">
+  <h1>TIC TAC TOE</h1>
+  <div id="status">Player X's turn</div>
+
+  <div class="board" id="board"></div>
+
+  <div class="controls">
+    <button class="action" id="resetBtn">New Game</button>
+    <button class="action" id="resetScoreBtn">Reset Scores</button>
+  </div>
+
+  <div class="scoreboard">
+    <div class="score">Player X<span id="scoreX">0</span></div>
+    <div class="score">Draws<span id="scoreDraw">0</span></div>
+    <div class="score">Player O<span id="scoreO">0</span></div>
+  </div>
+</div>
+
+<script>
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const resetBtn = document.getElementById('resetBtn');
+  const resetScoreBtn = document.getElementById('resetScoreBtn');
+  const scoreXEl = document.getElementById('scoreX');
+  const scoreOEl = document.getElementById('scoreO');
+  const scoreDrawEl = document.getElementById('scoreDraw');
+
+  const WIN_COMBINATIONS = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+    [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+    [0, 4, 8], [2, 4, 6]             // diagonals
+  ];
+
+  let board = Array(9).fill(null);
+  let currentPlayer = 'X';
+  let gameActive = true;
+  let scores = { X: 0, O: 0, draw: 0 };
+
+  function createBoard() {
+    boardEl.innerHTML = '';
+    board.forEach((value, index) => {
+      const cell = document.createElement('button');
+      cell.classList.add('cell');
+      cell.dataset.index = index;
+      cell.addEventListener('click', handleCellClick);
+      boardEl.appendChild(cell);
+    });
+  }
+
+  function handleCellClick(e) {
+    const index = e.target.dataset.index;
+
+    if (!gameActive || board[index]) {
+      return;
+    }
+
+    placeMark(index, currentPlayer);
+    const winInfo = checkWin();
+
+    if (winInfo) {
+      endGame(winInfo);
+    } else if (board.every(cell => cell !== null)) {
+      endGame(null);
+    } else {
+      switchPlayer();
+    }
+  }
+
+  function placeMark(index, player) {
+    board[index] = player;
+    const cell = boardEl.children[index];
+    cell.textContent = player;
+    cell.classList.add(player.toLowerCase());
+    cell.disabled = true;
+  }
+
+  function switchPlayer() {
+    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+    statusEl.textContent = `Player ${currentPlayer}'s turn`;
+  }
+
+  function checkWin() {
+    for (const combo of WIN_COMBINATIONS) {
+      const [a, b, c] = combo;
+      if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+        return { winner: board[a], combo };
+      }
+    }
+    return null;
+  }
+
+  function endGame(winInfo) {
+    gameActive = false;
+
+    if (winInfo) {
+      statusEl.textContent = `Player ${winInfo.winner} wins!`;
+      winInfo.combo.forEach(i => boardEl.children[i].classList.add('winning'));
+      scores[winInfo.winner]++;
+      updateScoreboard();
+    } else {
+      statusEl.textContent = "It's a draw!";
+      scores.draw++;
+      updateScoreboard();
+    }
+
+    disableAllCells();
+  }
+
+  function disableAllCells() {
+    Array.from(boardEl.children).forEach(cell => cell.disabled = true);
+  }
+
+  function updateScoreboard() {
+    scoreXEl.textContent = scores.X;
+    scoreOEl.textContent = scores.O;
+    scoreDrawEl.textContent = scores.draw;
+  }
+
+  function resetGame() {
+    board = Array(9).fill(null);
+    currentPlayer = 'X';
+    gameActive = true;
+    statusEl.textContent = "Player X's turn";
+    createBoard();
+  }
+
+  function resetScores() {
+    scores = { X: 0, O: 0, draw: 0 };
+    updateScoreboard();
+  }
+
+  resetBtn.addEventListener('click', resetGame);
+  resetScoreBtn.addEventListener('click', resetScores);
+
+  createBoard();
+</script>
+
+</body>
+</html>
